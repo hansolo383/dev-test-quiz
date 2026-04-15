@@ -87,3 +87,89 @@ function showResults() {
     document.getElementById('result-score').innerText = `Результат: ${correctCount} из ${currentQuiz.length}`;
     document.getElementById('result-details').innerHTML = htmlReport;
 }
+const state = {
+    user: null,
+    questions: [],
+    currentIdx: 0,
+    answers: []
+};
+
+// Переключатель экранов
+function showScreen(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+    document.getElementById(screenId).classList.remove('hidden');
+}
+
+// 1. Обработка авторизации
+document.getElementById('auth-form').onsubmit = (e) => {
+    e.preventDefault();
+    state.user = {
+        name: document.getElementById('user-name').value,
+        email: document.getElementById('user-email').value
+    };
+    loadCategories();
+};
+
+// 2. Загрузка категорий из API (из main.py)
+async function loadCategories() {
+    const res = await fetch('/api/questions');
+    const data = await res.json();
+    const container = document.getElementById('categories-list');
+
+    Object.keys(data).forEach(key => {
+        const btn = document.createElement('button');
+        btn.innerText = key.toUpperCase();
+        btn.onclick = () => startQuiz(data[key]);
+        container.appendChild(btn);
+    });
+    showScreen('screen-selection');
+}
+
+// 3. Запуск теста
+function startQuiz(questions) {
+    state.questions = questions;
+    state.currentIdx = 0;
+    state.answers = [];
+    showScreen('screen-quiz');
+    renderQuestion();
+}
+
+function renderQuestion() {
+    const q = state.questions[state.currentIdx];
+    document.getElementById('current-q-num').innerText = state.currentIdx + 1;
+    document.getElementById('question-text').innerText = q.q;
+
+    const container = document.getElementById('options-container');
+    container.innerHTML = '';
+    q.a.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.innerText = opt;
+        btn.onclick = () => handleAnswer(i);
+        container.appendChild(btn);
+    });
+}
+
+function handleAnswer(idx) {
+    state.answers.push(idx);
+    if (state.currentIdx < state.questions.length - 1) {
+        state.currentIdx++;
+        renderQuestion();
+    } else {
+        showResults();
+    }
+}
+
+// 4. Результаты с анализом
+function showResults() {
+    showScreen('screen-result');
+    const score = state.answers.filter((a, i) => a === state.questions[i].correct).length;
+    document.getElementById('result-score').innerText = `Счет: ${score} / ${state.questions.length}`;
+
+    const analysis = state.questions.map((q, i) => `
+        <div class="${state.answers[i] === q.correct ? 'res-ok' : 'res-err'}">
+            <p>Q: ${q.q}<br>
+            A: ${q.a[state.answers[i]]} ${state.answers[i] === q.correct ? '✅' : '❌'}</p>
+        </div>
+    `).join('');
+    document.getElementById('result-analysis').innerHTML = analysis;
+}

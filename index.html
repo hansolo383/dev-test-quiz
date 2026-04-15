@@ -7,7 +7,37 @@
     <title>DevTest MVP</title>
 </head>
 
+
 <body>
+    <div id="app">
+        <section id="screen-auth" class="screen">
+            <h1>Вход в систему</h1>
+            <form id="auth-form">
+                <input type="text" id="user-name" placeholder="Ваше имя" required>
+                <input type="email" id="user-email" placeholder="Email" required>
+                <button type="submit">Войти</button>
+            </form>
+        </section>
+
+        <section id="screen-selection" class="screen hidden">
+            <h2>Выберите направление</h2>
+            <div class="categories" id="categories-list">
+            </div>
+        </section>
+
+        <section id="screen-quiz" class="screen hidden">
+            <div id="progress">Вопрос <span id="current-q-num">1</span></div>
+            <h2 id="question-text"></h2>
+            <div id="options-container" class="options-grid"></div>
+        </section>
+
+        <section id="screen-result" class="screen hidden">
+            <h2 id="result-title">Тест завершен!</h2>
+            <div id="result-score"></div>
+            <div id="result-analysis"></div>
+            <button onclick="location.reload()">На главную</button>
+        </section>
+    </div>
     <div id="app">
         <section id="screen-start" class="screen">
             <h1>Выбери направление</h1>

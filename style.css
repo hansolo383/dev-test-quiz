@@ -48,3 +48,33 @@ button:hover {
     background: var(--primary);
     color: white;
 }
+
+.hidden {
+    display: none !important;
+}
+
+.res-err {
+    border-left: 4px solid #ef4444;
+    padding-left: 10px;
+    margin-bottom: 10px;
+    background: #fee2e2;
+}
+
+.res-ok {
+    border-left: 4px solid #22c55e;
+    padding-left: 10px;
+    margin-bottom: 10px;
+    background: #f0fdf4;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+input {
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
