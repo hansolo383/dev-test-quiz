@@ -1,148 +1,131 @@
-let questions = {}; // Изначально пусто
-
-async function loadQuestions() {
-    try {
-        const response = await fetch('/api/questions');
-        questions = await response.json();
-    } catch (err) {
-        console.error("Ошибка загрузки вопросов:", err);
-    }
-}
-
-async function startQuiz(type) {
-    await loadQuestions(); // Ждем загрузки перед стартом
-    currentQuiz = questions[type];
-    document.getElementById('screen-start').classList.add('hidden');
-    document.getElementById('screen-quiz').classList.remove('hidden');
-    renderQuestion();
-}
-
-
-
-let currentQuiz = [];
-let currentIdx = 0;
-let userAnswers = [];
-
-function startQuiz(type) {
-    currentQuiz = questions[type];
-    document.getElementById('screen-start').classList.add('hidden');
-    document.getElementById('screen-quiz').classList.remove('hidden');
-    renderQuestion();
-}
-
-function renderQuestion() {
-    const q = currentQuiz[currentIdx];
-    document.getElementById('question-text').innerText = q.q;
-    const container = document.getElementById('options-container');
-    container.innerHTML = '';
-
-    q.a.forEach((opt, i) => {
-        const btn = document.createElement('button');
-        btn.innerText = opt;
-        btn.onclick = () => nextQuestion(i);
-        container.appendChild(btn);
-    });
-}
-
-function nextQuestion(answerIdx) {
-    userAnswers.push(answerIdx);
-    if (currentIdx < currentQuiz.length - 1) {
-        currentIdx++;
-        renderQuestion();
-    } else {
-        showResults();
-    }
-}
-
-function showResults() {
-    document.getElementById('screen-quiz').classList.add('hidden');
-    const resultScreen = document.getElementById('screen-result');
-    resultScreen.classList.remove('hidden');
-
-    const score = userAnswers.filter((a, i) => a === currentQuiz[i].correct).length;
-    document.getElementById('result-score').innerText = `${score} из ${currentQuiz.length}`;
-}
-function showResults() {
-    document.getElementById('screen-quiz').classList.add('hidden');
-    const resultScreen = document.getElementById('screen-result');
-    resultScreen.classList.remove('hidden');
-
-    let correctCount = 0;
-    let htmlReport = '<h3>Анализ ответов:</h3>';
-
-    currentQuiz.forEach((q, i) => {
-        const isCorrect = userAnswers[i] === q.correct;
-        if (isCorrect) correctCount++;
-
-        // Формируем блок анализа для каждого вопроса
-        htmlReport += `
-            <div class="result-item ${isCorrect ? 'correct' : 'wrong'}">
-                <p><strong>Вопрос:</strong> ${q.q}</p>
-                <p>Ваш ответ: ${q.a[userAnswers[i]]}</p>
-                ${!isCorrect ? `<p style="color: green">Правильный: ${q.a[q.correct]}</p>` : ''}
-            </div>
-            <hr>`;
-    });
-
-    document.getElementById('result-score').innerText = `Результат: ${correctCount} из ${currentQuiz.length}`;
-    document.getElementById('result-details').innerHTML = htmlReport;
-}
-const state = {
-    user: null,
-    questions: [],
-    currentIdx: 0,
-    answers: []
+/**
+ * Глобальный объект состояния (Single Source of Truth)
+ * Обеспечивает предсказуемое поведение интерфейса.
+ */
+let state = {
+    allData: {},        // Все тесты из API
+    currentQuiz: [],    // Активный набор вопросов
+    currentCat: "",     // Выбранная категория
+    currentIdx: 0,      // Индекс текущего вопроса
+    answers: [],        // Ответы пользователя
+    userName: "",       // Имя из формы авторизации
+    // Загрузка истории из памяти браузера или пустой массив
+    history: JSON.parse(localStorage.getItem('dev_test_history')) || []
 };
 
-// Переключатель экранов
-function showScreen(screenId) {
+/**
+ * Переключатель экранов
+ * Сложность: O(S), где S — количество секций.
+ */
+function showScreen(id) {
     document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
-    document.getElementById(screenId).classList.remove('hidden');
+    const target = document.getElementById(id);
+    if (target) target.classList.remove('hidden');
 }
 
-// 1. Обработка авторизации
-document.getElementById('auth-form').onsubmit = (e) => {
+// --- ИНИЦИАЛИЗАЦИЯ И АВТОРИЗАЦИЯ ---
+
+document.getElementById('auth-form').onsubmit = async (e) => {
     e.preventDefault();
-    state.user = {
-        name: document.getElementById('user-name').value,
-        email: document.getElementById('user-email').value
-    };
-    loadCategories();
+    state.userName = document.getElementById('user-name').value;
+
+    try {
+        // Запрос данных с FastAPI бэкенда
+        const res = await fetch('/api/questions');
+        state.allData = await res.json();
+        goToSelection();
+    } catch (err) {
+        console.error("Критическая ошибка API:", err);
+        alert("Не удалось загрузить тесты. Проверьте соединение с сервером.");
+    }
 };
 
-// 2. Загрузка категорий из API (из main.py)
-async function loadCategories() {
-    const res = await fetch('/api/questions');
-    const data = await res.json();
-    const container = document.getElementById('categories-list');
-
-    Object.keys(data).forEach(key => {
-        const btn = document.createElement('button');
-        btn.innerText = key.toUpperCase();
-        btn.onclick = () => startQuiz(data[key]);
-        container.appendChild(btn);
-    });
+/**
+ * Переход в меню выбора (SPA-подход без перезагрузки)
+ */
+function goToSelection() {
     showScreen('screen-selection');
+    renderCategories();
+    renderHistory();
 }
 
-// 3. Запуск теста
-function startQuiz(questions) {
-    state.questions = questions;
+// --- РЕНДЕРИНГ ИНТЕРФЕЙСА ---
+
+/**
+ * Отрисовка карточек тестов
+ * Сложность: O(K), где K — количество категорий.
+ */
+function renderCategories() {
+    const list = document.getElementById('categories-list');
+    list.innerHTML = '';
+
+    Object.keys(state.allData).forEach(cat => {
+        const div = document.createElement('div');
+        div.className = 'cat-card';
+        div.innerHTML = `
+            <strong>${cat}</strong><br>
+            <small>${state.allData[cat].length} вопросов</small>
+        `;
+        div.onclick = () => startTest(cat);
+        list.appendChild(div);
+    });
+}
+
+/**
+ * Отрисовка истории прохождений
+ */
+function renderHistory() {
+    const section = document.getElementById('history-section');
+    const list = document.getElementById('history-list');
+
+    if (state.history.length === 0) {
+        section.classList.add('hidden');
+        return;
+    }
+
+    section.classList.remove('hidden');
+    // Показываем последние 5 результатов (LIFO)
+    const recentHistory = state.history.slice(-5).reverse();
+
+    list.innerHTML = recentHistory.map(item => `
+        <div class="history-item">
+            <span>${item.category}</span>
+            <span class="history-tag ${item.percent >= 70 ? 'tag-success' : 'tag-neutral'}">
+                ${item.score}/${item.total} (${item.percent}%)
+            </span>
+        </div>
+    `).join('');
+}
+
+// --- ЛОГИКА ТЕСТИРОВАНИЯ ---
+
+function startTest(cat) {
+    state.currentCat = cat;
+    state.currentQuiz = state.allData[cat];
     state.currentIdx = 0;
     state.answers = [];
+
+    document.getElementById('total-q-num').innerText = state.currentQuiz.length;
     showScreen('screen-quiz');
     renderQuestion();
 }
 
 function renderQuestion() {
-    const q = state.questions[state.currentIdx];
+    const q = state.currentQuiz[state.currentIdx];
+
     document.getElementById('current-q-num').innerText = state.currentIdx + 1;
     document.getElementById('question-text').innerText = q.q;
 
+    // Анимация прогресс-бара
+    const progress = (state.currentIdx / state.currentQuiz.length) * 100;
+    document.getElementById('progress-bar-fill').style.width = `${progress}%`;
+
     const container = document.getElementById('options-container');
     container.innerHTML = '';
+
     q.a.forEach((opt, i) => {
         const btn = document.createElement('button');
+        btn.className = 'option-btn';
         btn.innerText = opt;
         btn.onclick = () => handleAnswer(i);
         container.appendChild(btn);
@@ -151,25 +134,53 @@ function renderQuestion() {
 
 function handleAnswer(idx) {
     state.answers.push(idx);
-    if (state.currentIdx < state.questions.length - 1) {
+    if (state.currentIdx < state.currentQuiz.length - 1) {
         state.currentIdx++;
         renderQuestion();
     } else {
-        showResults();
+        // Визуальное завершение прогресса
+        document.getElementById('progress-bar-fill').style.width = `100%`;
+        setTimeout(finish, 300);
     }
 }
 
-// 4. Результаты с анализом
-function showResults() {
-    showScreen('screen-result');
-    const score = state.answers.filter((a, i) => a === state.questions[i].correct).length;
-    document.getElementById('result-score').innerText = `Счет: ${score} / ${state.questions.length}`;
+// --- АНАЛИЗ И СОХРАНЕНИЕ ---
 
-    const analysis = state.questions.map((q, i) => `
-        <div class="${state.answers[i] === q.correct ? 'res-ok' : 'res-err'}">
-            <p>Q: ${q.q}<br>
-            A: ${q.a[state.answers[i]]} ${state.answers[i] === q.correct ? '✅' : '❌'}</p>
-        </div>
-    `).join('');
-    document.getElementById('result-analysis').innerHTML = analysis;
+/**
+ * Финализация теста и расчет результатов
+ * Сложность: O(N), где N — количество вопросов в тесте.
+ */
+function finish() {
+    showScreen('screen-result');
+    const correct = state.answers.filter((a, i) => a === state.currentQuiz[i].correct).length;
+    const total = state.currentQuiz.length;
+    const percent = Math.round((correct / total) * 100);
+
+    // Персистентное сохранение (Persistence)
+    const resultEntry = {
+        category: state.currentCat,
+        score: correct,
+        total: total,
+        percent: percent,
+        date: new Date().toLocaleDateString()
+    };
+
+    state.history.push(resultEntry);
+    localStorage.setItem('dev_test_history', JSON.stringify(state.history));
+
+    document.getElementById('result-score').innerText = `${correct} / ${total}`;
+
+    // Детальный ревью-анализ для пользователя
+    const report = state.currentQuiz.map((q, i) => {
+        const isCorrect = state.answers[i] === q.correct;
+        return `
+            <div class="res-item ${isCorrect ? 'res-ok' : 'res-err'}">
+                <strong>${q.q}</strong><br>
+                <small>Ваш ответ: ${q.a[state.answers[i]]} ${isCorrect ? '✅' : '❌'}</small>
+                ${!isCorrect ? `<br><small style="color: #4ade80">Правильный: ${q.a[q.correct]}</small>` : ''}
+            </div>
+        `;
+    }).join('');
+
+    document.getElementById('result-analysis').innerHTML = report;
 }

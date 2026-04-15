@@ -3,62 +3,59 @@
 
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="style.css">
-    <title>DevTest MVP</title>
+    <title>DevCheck AI | Ассесмент</title>
 </head>
 
-
 <body>
-    <div id="app">
+    <div id="app" class="glass-card">
         <section id="screen-auth" class="screen">
-            <h1>Вход в систему</h1>
+            <div class="brand-icon">⚡</div>
+            <h1 class="title">DevCheck</h1>
+            <p class="subtitle">Система оценки технических компетенций</p>
             <form id="auth-form">
-                <input type="text" id="user-name" placeholder="Ваше имя" required>
-                <input type="email" id="user-email" placeholder="Email" required>
-                <button type="submit">Войти</button>
+                <div class="input-wrapper">
+                    <input type="text" id="user-name" placeholder="Имя разработчика" required>
+                </div>
+                <div class="input-wrapper">
+                    <input type="email" id="user-email" placeholder="Email для отчета" required>
+                </div>
+                <button type="submit" class="btn-primary">Начать ассесмент</button>
             </form>
         </section>
 
         <section id="screen-selection" class="screen hidden">
-            <h2>Выберите направление</h2>
-            <div class="categories" id="categories-list">
+            <h2 class="title">Личный кабинет</h2>
+
+            <div id="history-section" class="history-card hidden">
+                <h3 class="history-title">История ассесментов</h3>
+                <div id="history-list"></div>
             </div>
+
+            <p class="subtitle">Выберите направление для тестирования</p>
+            <div class="categories-grid" id="categories-list"></div>
         </section>
 
         <section id="screen-quiz" class="screen hidden">
-            <div id="progress">Вопрос <span id="current-q-num">1</span></div>
-            <h2 id="question-text"></h2>
+            <div class="quiz-header">
+                <div class="progress-label">Вопрос <span id="current-q-num">1</span> из <span id="total-q-num">5</span>
+                </div>
+                <div class="progress-bar-container">
+                    <div id="progress-bar-fill"></div>
+                </div>
+            </div>
+            <h2 id="question-text" class="question"></h2>
             <div id="options-container" class="options-grid"></div>
         </section>
 
         <section id="screen-result" class="screen hidden">
-            <h2 id="result-title">Тест завершен!</h2>
-            <div id="result-score"></div>
-            <div id="result-analysis"></div>
-            <button onclick="location.reload()">На главную</button>
-        </section>
-    </div>
-    <div id="app">
-        <section id="screen-start" class="screen">
-            <h1>Выбери направление</h1>
-            <div class="categories">
-                <button onclick="startQuiz('python')">Python Data Engineer</button>
-                <button onclick="startQuiz('sql')">Oracle SQL Expert</button>
+            <h2 class="title">Итоги проверки</h2>
+            <div class="score-container">
+                <span id="result-score" class="score-value"></span>
             </div>
-        </section>
-
-        <section id="screen-quiz" class="screen hidden">
-            <div id="progress-bar"></div>
-            <h2 id="question-text">Вопрос...</h2>
-            <div id="options-container" class="options-grid">
-            </div>
-        </section>
-
-        <section id="screen-result" class="screen hidden">
-            <h2>Ваш результат</h2>
-            <p id="result-score"></p>
-            <div id="result-details"></div>
-            <button onclick="location.reload()">Пройти еще раз</button>
+            <div id="result-analysis" class="analysis-container"></div>
+            <button onclick="goToSelection()" class="btn-primary" style="margin-top: 20px;">Вернуться к выбору</button>
         </section>
     </div>
     <script src="script.js"></script>
