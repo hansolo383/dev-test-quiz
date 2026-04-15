@@ -62,3 +62,28 @@ function showResults() {
     const score = userAnswers.filter((a, i) => a === currentQuiz[i].correct).length;
     document.getElementById('result-score').innerText = `${score} из ${currentQuiz.length}`;
 }
+function showResults() {
+    document.getElementById('screen-quiz').classList.add('hidden');
+    const resultScreen = document.getElementById('screen-result');
+    resultScreen.classList.remove('hidden');
+
+    let correctCount = 0;
+    let htmlReport = '<h3>Анализ ответов:</h3>';
+
+    currentQuiz.forEach((q, i) => {
+        const isCorrect = userAnswers[i] === q.correct;
+        if (isCorrect) correctCount++;
+
+        // Формируем блок анализа для каждого вопроса
+        htmlReport += `
+            <div class="result-item ${isCorrect ? 'correct' : 'wrong'}">
+                <p><strong>Вопрос:</strong> ${q.q}</p>
+                <p>Ваш ответ: ${q.a[userAnswers[i]]}</p>
+                ${!isCorrect ? `<p style="color: green">Правильный: ${q.a[q.correct]}</p>` : ''}
+            </div>
+            <hr>`;
+    });
+
+    document.getElementById('result-score').innerText = `Результат: ${correctCount} из ${currentQuiz.length}`;
+    document.getElementById('result-details').innerHTML = htmlReport;
+}
