@@ -1,0 +1,50 @@
+:root {
+    --primary: #2563eb;
+    --bg: #f8fafc;
+    --text: #1e293b;
+}
+
+body {
+    font-family: sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+}
+
+.screen {
+    background: white;
+    padding: 2rem;
+    border-radius: 12px;
+    shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+    width: 400px;
+    text-align: center;
+}
+
+.hidden {
+    display: none;
+}
+
+.options-grid {
+    display: grid;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+button {
+    padding: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.2s;
+    background: white;
+    font-weight: 500;
+}
+
+button:hover {
+    background: var(--primary);
+    color: white;
+}

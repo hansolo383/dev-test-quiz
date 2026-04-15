@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="style.css">
+    <title>DevTest MVP</title>
+</head>
+
+<body>
+    <div id="app">
+        <section id="screen-start" class="screen">
+            <h1>Выбери направление</h1>
+            <div class="categories">
+                <button onclick="startQuiz('python')">Python Data Engineer</button>
+                <button onclick="startQuiz('sql')">Oracle SQL Expert</button>
+            </div>
+        </section>
+
+        <section id="screen-quiz" class="screen hidden">
+            <div id="progress-bar"></div>
+            <h2 id="question-text">Вопрос...</h2>
+            <div id="options-container" class="options-grid">
+            </div>
+        </section>
+
+        <section id="screen-result" class="screen hidden">
+            <h2>Ваш результат</h2>
+            <p id="result-score"></p>
+            <div id="result-details"></div>
+            <button onclick="location.reload()">Пройти еще раз</button>
+        </section>
+    </div>
+    <script src="script.js"></script>
+</body>
+
+</html>
